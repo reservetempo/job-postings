@@ -9,7 +9,8 @@
   const HOURS_PER_YEAR = 2080;
   // Hidden by default (the user's rules, 2026-12-03): night shifts (nightShift
   // in jobs.js, day/night rotations included), pay that starts under
-  // MIN_HOURLY, a bus/metro trip with more than MAX_TRANSFERS transfers, more
+  // MIN_HOURLY, a bus/metro trip with more than MAX_TRANSFERS transfers (a
+  // switch to the REM or to another metro line doesn't count), more
   // than MAX_YEARS years of required experience, and a required electrician's
   // licence (licenceC), which the user doesn't have.
   const MIN_HOURLY = 30;

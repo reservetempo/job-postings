@@ -18,7 +18,7 @@ The user is finishing a DEP in electromechanics, has no electrician's licence or
 
 - `nightShift: true`,
 - pay that starts under `MIN_HOURLY` ($30/h; a yearly salary is divided by 2080 h),
-- `transfers` above `MAX_TRANSFERS` (1). Canfab in Saint-Bruno (metro, metro, then bus) is the user's example of too many,
+- `transfers` above `MAX_TRANSFERS` (1), counted as in the transit check below,
 - `experienceYears` above `MAX_YEARS` (2; the user raised it from 1 on 2026-12-03, since some employers asking for 2 years still hire a new graduate): the fewest years the posting requires ("3 à 5 ans" gives 3). Experience described as an asset, preferred or "un atout" doesn't count. When the description and Québec emploi's own Expérience field disagree, take the number the description states, or
 - `licenceC: true`: it requires an electrician's licence (licence C, classe C, certificat de qualification or a CCQ carte de compétence d'électricien).
 
@@ -26,7 +26,7 @@ A posting where a fact is missing stays in view. Leave the field out when you co
 
 ## Transit check
 
-The user gets around by bus and metro. Where their trips start is in Claude's private memory note about this page, never in this repo. If you don't have it, leave `transfers` out. When a posting has a street address or postal code (Québec emploi offers do; Indeed alerts give only the city), open Google Maps directions in the browser from that starting point, in transit mode (`https://www.google.com/maps/dir/?api=1&origin=<start>&destination=<address>&travelmode=transit`). Count the vehicles on the best weekday-daytime trips: the fewest, minus one, is `transfers` (metro then bus = 1). A city alone isn't enough: leave `transfers` out.
+The user gets around by bus and metro. Where their trips start is in Claude's private memory note about this page, never in this repo. If you don't have it, leave `transfers` out. When a posting has a street address or postal code (Québec emploi offers do; Indeed alerts give only the city), open Google Maps directions in the browser from that starting point, in transit mode (`https://www.google.com/maps/dir/?api=1&origin=<start>&destination=<address>&travelmode=transit`). On the best weekday-daytime trips, count each change of vehicle, but walking is fine and a switch to the REM or to another metro line doesn't count (the user's rule, 2026-12-03). The fewest is `transfers`: metro then bus = 1; orange line, yellow line, then bus = 1; blue line then REM = 0; metro, bus, bus = 2. A city alone isn't enough: leave `transfers` out.
 
 ## Adding postings from the job alerts
 

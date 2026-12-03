@@ -10,8 +10,9 @@
 // search (optional: the words for the "Find on Indeed" search when title +
 // company is too long), link (the posting's public page, for postings that
 // aren't from Indeed), nightShift (true when the job has night shifts,
-// day/night rotations included), transfers (the fewest transfers on a
-// weekday-morning bus/metro trip from home, when checked), experienceYears
+// day/night rotations included), transfers (the fewest counted transfers on
+// a weekday-daytime bus/metro trip, when checked: walking is fine, and a
+// switch to the REM or to another metro line doesn't count), experienceYears
 // (the fewest years of experience the posting requires; "an asset" doesn't
 // count), licenceC (true when it requires an electrician's licence: licence C
 // or a CCQ card). The page hides, by default, night shifts, pay that starts
@@ -32,7 +33,7 @@ const JOBS = [
     easyApply: true,
     responsive: false,
     summary: "Evening or day shift at their packaging plant in Saint-Bruno-de-Montarville.",
-    transfers: 2
+    transfers: 1
   },
   {
     id: "kuby-robotic-technicien-service-terrain-montreal",
@@ -260,7 +261,7 @@ const JOBS = [
     easyApply: false,
     responsive: false,
     summary: "Maintenance at a food plant in Saint-Laurent: day or evening (4 × 10 h) or weekends (3 × 12 h). Asks for a DEP and 3 years of experience.",
-    transfers: 1,
+    transfers: 0,
     experienceYears: 3
   },
   {
@@ -293,7 +294,7 @@ const JOBS = [
     responsive: false,
     summary: "Service work at client plants on the South Shore, with evening and night work possible. Asks for a DEP and a driver's licence.",
     nightShift: true,
-    transfers: 2
+    transfers: 1
   },
   {
     id: "universite-de-montreal-technicien-systemes-electriques-montreal",

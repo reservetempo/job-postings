@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Job search</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <header class="top">
@@ -14,6 +14,7 @@
       <nav class="views" aria-label="Sections">
         <a href="#postings" id="view-link-postings">Job postings</a>
         <a href="#companies" id="view-link-companies">Goal companies</a>
+        <a href="#temporary" id="view-link-temporary">Temporary jobs</a>
       </nav>
       <p class="meta" id="meta"></p>
     </div>
@@ -60,10 +61,31 @@
     <p class="empty" id="co-empty" hidden>No companies here.</p>
   </main>
 
+  <main class="wrap" id="view-temporary" hidden>
+    <p class="intro">Work between the DEP and the AEC: the DEP stage in May 2027, then a summer job until the AEC in Robotique industrielle starts in late August. Student jobs usually pay under $30/h, so this section doesn't hide them.</p>
+    <h2 class="sec">The plan</h2>
+    <ol class="plan" id="tmp-plan"></ol>
+
+    <h2 class="sec">Where to look</h2>
+    <nav class="tabs" id="tmp-tabs" aria-label="Filter places by status"></nav>
+    <section id="tmp-list" aria-live="polite"></section>
+    <p class="empty" id="tmp-empty" hidden>No places here.</p>
+
+    <h2 class="sec">Temporary postings from your alerts</h2>
+    <p class="intro small">Temporary, contract, summer and student postings from the Indeed alerts and Québec emploi. They also stay in Job postings.</p>
+    <section id="tmp-postings"></section>
+    <p class="empty" id="tmp-postings-empty" hidden>None yet. The daily update marks these from now on.</p>
+
+    <details class="panel" id="tmp-left-panel">
+      <summary>Checked and left out</summary>
+      <div id="tmp-left-out"></div>
+    </details>
+  </main>
+
   <div class="wrap">
     <details class="panel">
       <summary>Back up or move your statuses and notes</summary>
-      <p>Your statuses, notes and hand-added postings, on both pages, are saved in this browser only. They are not on GitHub and nobody else sees them. Download a backup to keep them safe, or to open them on another phone or computer.</p>
+      <p>Your statuses, notes and hand-added postings, in every section, are saved in this browser only. They are not on GitHub and nobody else sees them. Download a backup to keep them safe, or to open them on another phone or computer.</p>
       <div class="row">
         <button type="button" id="export">Download backup</button>
         <label class="button">Restore a backup<input type="file" id="import" accept="application/json,.json" hidden></label>
@@ -75,10 +97,12 @@
   <footer class="wrap small">
     <span id="foot-postings">New postings come from the daily Indeed alert and from Québec emploi. “Open posting” opens the Québec emploi offer; “Find on Indeed” searches Indeed for the same title and company.</span>
     <span id="foot-companies" hidden>Each company's reasons come from the sources listed on its card. “Find on Indeed” searches Indeed for its current openings in the Montréal area.</span>
+    <span id="foot-temporary" hidden>Each card's facts come from the sources listed on it. Dates for 2027 that aren't published yet are marked as such.</span>
   </footer>
 
-  <script src="jobs.js?v=3"></script>
+  <script src="jobs.js?v=4"></script>
   <script src="companies.js?v=2"></script>
-  <script src="app.js?v=3"></script>
+  <script src="temporary.js?v=1"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

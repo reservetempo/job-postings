@@ -15,8 +15,12 @@
 // switch to the REM or to another metro line doesn't count), experienceYears
 // (the fewest years of experience the posting requires; "an asset" doesn't
 // count), licenceC (true when it requires an electrician's licence: licence C
-// or a CCQ card). The page hides, by default, night shifts, pay that starts
-// under $30/h, 2+ transfers, 3+ years of experience and a required licence.
+// or a CCQ card), term ("temporary", "contract", "summer" or "student" when
+// the job isn't permanent; leave it out for a permanent job) and termNote (its
+// length or dates as the posting gives them: "6 months", "May to August").
+// Postings with a term are also listed in the Temporary jobs section.
+// The page hides, by default, night shifts, pay that starts under $30/h,
+// 2+ transfers, 3+ years of experience and a required licence.
 
 const JOBS_UPDATED = "2026-12-03";
 

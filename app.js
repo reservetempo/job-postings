@@ -64,20 +64,26 @@
   // Colours reuse the postings' status colours.
   const CO_COLOUR = { new: "new", watching: "interested", contacted: "interested", applied: "applied", interview: "interview", offer: "offer", skip: "skip" };
 
+  // Temporary jobs (temporary.js): places to find the DEP stage and a summer
+  // job before the AEC. They use the goal companies' statuses, kept under
+  // "temp" in the store. Postings with a `term` in jobs.js are listed there too.
+  const TERM_LABEL = { temporary: "Temporary", contract: "Contract", summer: "Summer job", student: "Student job" };
+
   const $ = id => document.getElementById(id);
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
   // ---------- storage ----------
 
   function cleanStore(d) {
-    const out = { jobs: {}, custom: [], companies: {} };
+    const out = { jobs: {}, custom: [], companies: {}, temp: {} };
     if (!d || typeof d !== "object") return out;
-    if (d.companies && typeof d.companies === "object") {
-      for (const [id, v] of Object.entries(d.companies)) {
+    for (const key of ["companies", "temp"]) {
+      if (!d[key] || typeof d[key] !== "object") continue;
+      for (const [id, v] of Object.entries(d[key])) {
         if (!v || typeof v !== "object") continue;
         const e = { status: CO_STATUS_LABEL[v.status] ? v.status : "new" };
         if (typeof v.notes === "string" && v.notes) e.notes = v.notes;
-        if (e.status !== "new" || e.notes) out.companies[String(id)] = e;
+        if (e.status !== "new" || e.notes) out[key][String(id)] = e;
       }
     }
     if (d.jobs && typeof d.jobs === "object") {
@@ -119,24 +125,32 @@
   let store = loadStore();
   function save() { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
 
-  const ui = Object.assign({ tab: "open", coTab: "open", sort: "posted", easy: false, showHidden: false, q: "" }, (() => {
+  const ui = Object.assign({ tab: "open", coTab: "open", tmpTab: "open", sort: "posted", easy: false, showHidden: false, q: "" }, (() => {
     try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch (e) { return {}; }
   })());
   if (!TABS.some(t => t[0] === ui.tab)) ui.tab = "open";
   if (!CO_TABS.some(t => t[0] === ui.coTab)) ui.coTab = "open";
+  if (!CO_TABS.some(t => t[0] === ui.tmpTab)) ui.tmpTab = "open";
   function saveUi() {
-    localStorage.setItem(UI_KEY, JSON.stringify({ tab: ui.tab, coTab: ui.coTab, sort: ui.sort, easy: ui.easy, showHidden: ui.showHidden }));
+    localStorage.setItem(UI_KEY, JSON.stringify({ tab: ui.tab, coTab: ui.coTab, tmpTab: ui.tmpTab, sort: ui.sort, easy: ui.easy, showHidden: ui.showHidden }));
   }
 
-  function coEntry(id) { return store.companies[id] || { status: "new" }; }
-  function coStatusOf(id) { return coEntry(id).status || "new"; }
-  function setCoEntry(id, patch) {
-    const e = Object.assign({ status: "new" }, store.companies[id], patch);
+  // Goal companies ("companies") and temporary-job leads ("temp") keep a
+  // status and notes the same way.
+  function leadEntry(key, id) { return store[key][id] || { status: "new" }; }
+  function setLeadEntry(key, id, patch) {
+    const e = Object.assign({ status: "new" }, store[key][id], patch);
     for (const k of Object.keys(e)) if (e[k] === undefined || e[k] === "") delete e[k];
-    if (e.status === "new" && !e.notes) delete store.companies[id];
-    else store.companies[id] = e;
+    if (e.status === "new" && !e.notes) delete store[key][id];
+    else store[key][id] = e;
     save();
   }
+  function coEntry(id) { return leadEntry("companies", id); }
+  function coStatusOf(id) { return coEntry(id).status || "new"; }
+  function setCoEntry(id, patch) { setLeadEntry("companies", id, patch); }
+  function tmpEntry(id) { return leadEntry("temp", id); }
+  function tmpStatusOf(id) { return tmpEntry(id).status || "new"; }
+  function setTmpEntry(id, patch) { setLeadEntry("temp", id, patch); }
 
   function entry(id) { return store.jobs[id] || { status: "new" }; }
   function statusOf(id) { return entry(id).status || "new"; }
@@ -357,6 +371,7 @@
       }));
     }
     if (job.licenceC) chips.append(el("span", { class: "chip warn", text: "Needs a licence C" }));
+    if (job.term) chips.append(el("span", { class: "chip term", text: (TERM_LABEL[job.term] || job.term) + (job.termNote ? ": " + job.termNote : "") }));
     if (typeof job.transfers === "number") {
       const t = job.transfers;
       chips.append(el("span", {
@@ -484,6 +499,34 @@
     return ul;
   }
 
+  function sourceList(sources) {
+    const src = el("ul", { class: "sources" });
+    for (const s of sources) {
+      const url = safeLink(s.url);
+      src.append(el("li", null, url
+        ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer", text: s.label })
+        : s.label));
+    }
+    return src;
+  }
+
+  function sourcesBox(sources) {
+    return el("details", { class: "co-sources" }, el("summary", { text: "Sources" }), sourceList(sources));
+  }
+
+  function statusTabs(box, tabs, items, statusFn, current, onPick) {
+    box.textContent = "";
+    for (const [key, label, test] of tabs) {
+      const count = items.filter(x => test(statusFn(x.id))).length;
+      box.append(el("button", {
+        type: "button",
+        class: "tab",
+        "aria-pressed": String(current === key),
+        onclick: () => onPick(key)
+      }, label, el("span", { class: "n", text: String(count) })));
+    }
+  }
+
   function coCard(co) {
     const id = co.id;
     const e = coEntry(id);
@@ -523,16 +566,7 @@
 
     if (co.watch) body.append(el("p", { class: "co-watch", text: co.watch }));
 
-    if (co.sources && co.sources.length) {
-      const src = el("ul", { class: "sources" });
-      for (const s of co.sources) {
-        const url = safeLink(s.url);
-        src.append(el("li", null, url
-          ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer", text: s.label })
-          : s.label));
-      }
-      body.append(el("details", { class: "co-sources" }, el("summary", { text: "Sources" }), src));
-    }
+    if (co.sources && co.sources.length) body.append(sourcesBox(co.sources));
 
     const select = el("select", { "aria-label": "Status of " + co.name, "data-status": CO_COLOUR[status] });
     for (const [key, label] of CO_STATUSES) select.append(el("option", { value: key, selected: key === status }, label));
@@ -569,17 +603,7 @@
     if (typeof COMPANIES_UPDATED !== "undefined") t += " · updated " + fmtDate(COMPANIES_UPDATED);
     $("meta").textContent = t;
 
-    const tabs = $("co-tabs");
-    tabs.textContent = "";
-    for (const [key, label, test] of CO_TABS) {
-      const count = all.filter(c => test(coStatusOf(c.id))).length;
-      tabs.append(el("button", {
-        type: "button",
-        class: "tab",
-        "aria-pressed": String(ui.coTab === key),
-        onclick: () => { ui.coTab = key; saveUi(); render(); }
-      }, label, el("span", { class: "n", text: String(count) })));
-    }
+    statusTabs($("co-tabs"), CO_TABS, all, coStatusOf, ui.coTab, key => { ui.coTab = key; saveUi(); render(); });
 
     const tab = CO_TABS.find(x => x[0] === ui.coTab);
     const shown = all.filter(c => tab[2](coStatusOf(c.id)));
@@ -589,17 +613,129 @@
     $("co-empty").hidden = shown.length > 0;
   }
 
+  // ---------- temporary jobs ----------
+
+  function allTempLeads() { return typeof TEMP_LEADS !== "undefined" ? TEMP_LEADS : []; }
+
+  function tmpCard(lead) {
+    const id = lead.id;
+    const e = tmpEntry(id);
+    const status = e.status || "new";
+
+    const chips = el("div", { class: "chips" });
+    const lowStart = lead.pay && typeof lead.pay.min === "number" && lead.pay.per === "hour" && lead.pay.min < MIN_HOURLY;
+    chips.append(el("span", { class: "chip" + (lead.pay ? " pay" : " flag") + (lowStart ? " warn" : ""), text: coPayText(lead) }));
+    chips.append(el("span", { class: "chip flag", text: lead.kind }));
+
+    const body = el("div", { class: "co-body" });
+    if (lead.who && lead.who.length) body.append(section("Who can apply", bullets(lead.who)));
+    if (lead.when) body.append(section("When to apply", el("p", { text: lead.when })));
+    if (lead.period) body.append(section("When you'd work", el("p", { text: lead.period })));
+    if (lead.pay && lead.pay.note) body.append(section("Pay", el("p", { text: lead.pay.note })));
+    if (lead.howIn) body.append(section("Getting in", el("p", { text: lead.howIn })));
+    if (lead.lookFor && lead.lookFor.length) body.append(section("Words to search for", el("p", { text: lead.lookFor.join(" · ") })));
+    if (lead.watch) body.append(el("p", { class: "co-watch", text: lead.watch }));
+    if (lead.sources && lead.sources.length) body.append(sourcesBox(lead.sources));
+
+    const select = el("select", { "aria-label": "Status of " + lead.name, "data-status": CO_COLOUR[status] });
+    for (const [key, label] of CO_STATUSES) select.append(el("option", { value: key, selected: key === status }, label));
+    select.addEventListener("change", () => { setTmpEntry(id, { status: select.value }); render(); });
+
+    const notes = notesWidget("Notes on " + lead.name, "Who you talked to, dates, what you sent, next step…",
+      e.notes, v => setTmpEntry(id, { notes: v }));
+
+    const actions = el("div", { class: "actions" }, select);
+    for (const l of lead.links || []) {
+      if (safeLink(l.url)) actions.append(el("a", { class: "button", href: l.url, target: "_blank", rel: "noopener noreferrer", text: l.label + " ↗" }));
+    }
+    actions.append(notes.button);
+
+    return el("article", { class: "card co" + (status === "skip" ? " closed" : ""), id: "lead-" + id, "data-status": CO_COLOUR[status] },
+      el("h2", { text: lead.name }),
+      chips,
+      el("p", { class: "summary", text: lead.summary }),
+      body,
+      actions,
+      notes.box);
+  }
+
+  // Scroll to a lead's card, showing every lead if a status tab hides it.
+  function goToLead(id) {
+    if (!$("lead-" + id)) { ui.tmpTab = "all"; saveUi(); render(); }
+    const c = $("lead-" + id);
+    if (c) c.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function renderPlan() {
+    const box = $("tmp-plan");
+    box.textContent = "";
+    const today = todayISO();
+    const names = Object.fromEntries(allTempLeads().map(l => [l.id, l.name]));
+    for (const st of typeof TEMP_STEPS !== "undefined" ? TEMP_STEPS : []) {
+      const now = st.start <= today && today <= st.end;
+      const past = st.end < today;
+      const p = el("p", null, st.text + " ");
+      if (st.lead && names[st.lead]) {
+        p.append(el("button", { type: "button", class: "link inline", text: "See: " + names[st.lead], onclick: () => goToLead(st.lead) }));
+      } else if (safeLink(st.link)) {
+        p.append(el("a", { href: st.link, target: "_blank", rel: "noopener noreferrer", text: "Open the page ↗" }));
+      }
+      box.append(el("li", { class: "step" + (now ? " now" : "") + (past ? " past" : "") },
+        el("div", { class: "when" }, st.when, now ? el("span", { class: "badge", text: "Now" }) : null),
+        p));
+    }
+  }
+
+  function renderTemporary() {
+    const all = allTempLeads();
+    let t = all.length + " place" + (all.length === 1 ? "" : "s") + " to find a stage or summer job";
+    if (typeof TEMP_UPDATED !== "undefined") t += " · updated " + fmtDate(TEMP_UPDATED);
+    $("meta").textContent = t;
+
+    renderPlan();
+    statusTabs($("tmp-tabs"), CO_TABS, all, tmpStatusOf, ui.tmpTab, key => { ui.tmpTab = key; saveUi(); render(); });
+
+    const tab = CO_TABS.find(x => x[0] === ui.tmpTab);
+    const shown = all.filter(l => tab[2](tmpStatusOf(l.id)));
+    const box = $("tmp-list");
+    box.textContent = "";
+    for (const l of shown) box.append(tmpCard(l));
+    $("tmp-empty").hidden = shown.length > 0;
+
+    const posts = allJobs().filter(j => j.term)
+      .sort((a, b) => (b.posted || b.seen || "").localeCompare(a.posted || a.seen || ""));
+    const pbox = $("tmp-postings");
+    pbox.textContent = "";
+    for (const j of posts) pbox.append(card(j));
+    $("tmp-postings-empty").hidden = posts.length > 0;
+
+    const left = typeof TEMP_LEFT_OUT !== "undefined" ? TEMP_LEFT_OUT : [];
+    const lbox = $("tmp-left-out");
+    lbox.textContent = "";
+    for (const x of left) {
+      lbox.append(el("div", { class: "left-out" },
+        el("p", null, el("strong", { text: x.name + ": " }), x.why),
+        x.sources && x.sources.length ? sourceList(x.sources) : null));
+    }
+    $("tmp-left-panel").hidden = !left.length;
+  }
+
   // ---------- views ----------
 
-  function currentView() { return location.hash === "#companies" ? "companies" : "postings"; }
+  const VIEWS = ["postings", "companies", "temporary"];
+
+  function currentView() {
+    const v = location.hash.slice(1);
+    return VIEWS.includes(v) ? v : "postings";
+  }
 
   function showView() {
     const v = currentView();
-    $("view-postings").hidden = v !== "postings";
-    $("view-companies").hidden = v !== "companies";
-    $("foot-postings").hidden = v !== "postings";
-    $("foot-companies").hidden = v !== "companies";
-    for (const k of ["postings", "companies"]) {
+    for (const k of VIEWS) {
+      $("view-" + k).hidden = v !== k;
+      $("foot-" + k).hidden = v !== k;
+    }
+    for (const k of VIEWS) {
       const a = $("view-link-" + k);
       if (k === v) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
@@ -609,6 +745,7 @@
 
   function render() {
     if (currentView() === "companies") { renderCompanies(); return; }
+    if (currentView() === "temporary") { renderTemporary(); return; }
     const all = allJobs();
     const hidden = all.filter(isHidden);
     const jobs = ui.showHidden ? all : all.filter(j => !isHidden(j));
@@ -674,7 +811,7 @@
       let d;
       try { d = JSON.parse(txt); } catch (e) { $("io-msg").textContent = "That file is not a backup from this page."; return; }
       const next = cleanStore(d && d.data ? d.data : d);
-      const n = Object.keys(next.jobs).length + next.custom.length + Object.keys(next.companies).length;
+      const n = Object.keys(next.jobs).length + next.custom.length + Object.keys(next.companies).length + Object.keys(next.temp).length;
       if (!n) { $("io-msg").textContent = "That backup is empty."; return; }
       if (!confirm("Replace the statuses and notes in this browser with the backup?")) return;
       store = next;

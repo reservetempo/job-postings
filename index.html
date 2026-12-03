@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Job postings</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <h1>Job postings</h1>
+      <p class="meta" id="meta"></p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <nav class="tabs" id="tabs" aria-label="Filter by status"></nav>
+
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Search title, company, city…" aria-label="Search postings">
+      <select id="sort" aria-label="Sort postings">
+        <option value="posted">Newest first</option>
+        <option value="pay">Highest pay</option>
+        <option value="company">Company A–Z</option>
+      </select>
+      <label class="check"><input type="checkbox" id="easy"> Easy apply only</label>
+    </div>
+
+    <p class="followups" id="followups" hidden></p>
+
+    <section id="list" aria-live="polite"></section>
+    <p class="empty" id="empty" hidden>No postings here.</p>
+
+    <details class="panel" id="add-panel">
+      <summary>Add a posting by hand</summary>
+      <form id="add-form">
+        <label>Title <input name="title" required></label>
+        <label>Company <input name="company" required></label>
+        <label>City <input name="location" placeholder="Montréal, QC"></label>
+        <label>Pay <input name="payText" placeholder="$30/h, $55,000/yr…"></label>
+        <label>Link to the posting <input name="link" type="url" placeholder="https://…"></label>
+        <label>Posted on <input name="posted" type="date"></label>
+        <button type="submit">Add posting</button>
+      </form>
+    </details>
+
+    <details class="panel">
+      <summary>Back up or move your statuses and notes</summary>
+      <p>Your statuses, notes and hand-added postings are saved in this browser only. They are not on GitHub and nobody else sees them. Download a backup to keep them safe, or to open them on another phone or computer.</p>
+      <div class="row">
+        <button type="button" id="export">Download backup</button>
+        <label class="button">Restore a backup<input type="file" id="import" accept="application/json,.json" hidden></label>
+      </div>
+      <p class="small" id="io-msg" role="status"></p>
+    </details>
+  </main>
+
+  <footer class="wrap small">
+    New postings come from the daily Indeed alert. The “Find on Indeed” button searches Indeed for the same title and company.
+  </footer>
+
+  <script src="jobs.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -55,6 +55,33 @@ body {
 .top h1 { margin: 0; font-size: 1.5rem; }
 .meta { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
 
+/* Section switch: Job postings | Goal companies */
+.views { display: flex; gap: 4px; margin: 10px 0 2px; border-bottom: 1px solid var(--line); }
+.views a {
+  padding: 6px 12px 8px;
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+.views a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+main[hidden], footer span[hidden] { display: none; }
+
+/* Goal companies */
+.intro { margin: 14px 0 0; font-size: 0.95rem; }
+.intro.small { margin-top: 6px; }
+.co-body { margin: 0 0 10px; }
+.co-section { margin: 8px 0 0; }
+.co-section h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 2px; }
+.co-section p { margin: 0; font-size: 0.93rem; }
+.co-section ul, .sources { margin: 0; padding-left: 18px; font-size: 0.93rem; }
+.co-section li, .sources li { margin: 2px 0; }
+.co-watch { margin: 10px 0 0; font-size: 0.9rem; background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 6px 10px; }
+.co-sources { margin-top: 8px; font-size: 0.9rem; }
+.co-sources summary { cursor: pointer; color: var(--muted); }
+.sources a { color: var(--accent); }
+
 /* Status tabs */
 .tabs { display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 10px; scrollbar-width: thin; }
 .tab {

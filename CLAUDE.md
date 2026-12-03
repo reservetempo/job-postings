@@ -1,6 +1,6 @@
 # job-postings: instructions for Claude
 
-A tracker for the user's job postings, live at https://reservetempo.github.io/job-postings/ (repo `reservetempo/job-postings`, GitHub Pages from `main`, plain static files, no build).
+A tracker for the user's job postings and goal companies, live at https://reservetempo.github.io/job-postings/ (repo `reservetempo/job-postings`, GitHub Pages from `main`, plain static files, no build).
 
 | File | Role |
 |---|---|
@@ -8,6 +8,7 @@ A tracker for the user's job postings, live at https://reservetempo.github.io/jo
 | `app.js` | Tabs by status, search, sort, notes, follow-up reminder (7 days after Applied), the filter that hides postings (below; the limits are constants at the top), add by hand, backup and restore |
 | `style.css`, `index.html` | Layout, phone first, light and dark |
 | `tools/quebec_emploi.py` | Lists the Québec emploi offers that match the search, as JSON (read only) |
+| `companies.js` | The goal companies (`COMPANIES`) and the date of the last update (`COMPANIES_UPDATED`): the "Goal companies" section (`#companies`). Claude researches them. |
 
 **The repo is public.** The user's statuses, notes and hand-added postings stay in their browser's localStorage. Never put them in the repo, and never put the user's name, email address, where they live or start their trips, Gmail links or the alert emails' own links in it (those are personal tracking links). A Québec emploi offer's public page link is fine. Don't put commute times in it either: with several of them, someone could work out where the user lives. Only the number of transfers goes in.
 
@@ -59,3 +60,15 @@ Québec emploi (quebecemploi.gouv.qc.ca, the Québec government's job board, Emp
    - `experienceYears`, `licenceC`: from `experience_words`, `licence_words` and `experience_field`, as described under "What the page hides".
    - `transfers`: run the transit check above on the address.
 3. Then steps 3 and 4 above.
+
+## Goal companies
+
+The page's second section (`index.html#companies`) lists employers worth aiming for whether or not they have a posting open. The user's criteria (2026-12-03):
+
+- **Liked by their workers**: an award (Montréal's Top Employers, Canada's Top 100 Employers, Forbes Canada's Best Employers) or a good Indeed rating. Read the Indeed page one at a time: loading many in a row gets a 429 and a Cloudflare check, which you must not try to get past.
+- **Good pay and benefits**: $30/h or more at the start. The user made an exception for the health network (CIUSSS, CHU, Santé Québec), whose scale starts lower, because of its role.
+- **An important role in society**, and **no weapons makers or defence contractors** (that rules out Bombardier, CAE, Bell Textron, Pratt & Whitney Canada, Rolls-Royce, Airbus, Héroux-Devtek and AtkinsRéalis, among others).
+- **Hires electromechanics** in the Montréal area, now (a DEP) or after a robotics college diploma (`fit: "robotics"`).
+- **Reachable**: on a weekday daytime bus/metro trip, at most 1 transfer. Walking is fine, and a switch to the REM or to another metro line doesn't count as a transfer. Do the transit check above for each site.
+
+Every fact on a card has a source in its `sources`, from a page you read yourself. Pay goes in `pay` only when a posting, a pay scale or an article gives the number; otherwise `payText` says it isn't published. Statuses (Not started, Watching, Contacted, Applied, Interview, Offer, Not for me) and notes live in localStorage under `companies`, like the postings'. Never change a company's `id`. After an update, set `COMPANIES_UPDATED` and run `node --check companies.js`.

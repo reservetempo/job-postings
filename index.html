@@ -4,18 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Job postings</title>
+  <title>Job search</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="top">
     <div class="wrap">
-      <h1>Job postings</h1>
+      <h1>Job search</h1>
+      <nav class="views" aria-label="Sections">
+        <a href="#postings" id="view-link-postings">Job postings</a>
+        <a href="#companies" id="view-link-companies">Goal companies</a>
+      </nav>
       <p class="meta" id="meta"></p>
     </div>
   </header>
 
-  <main class="wrap">
+  <main class="wrap" id="view-postings">
     <nav class="tabs" id="tabs" aria-label="Filter by status"></nav>
 
     <div class="toolbar">
@@ -46,23 +50,35 @@
         <button type="submit">Add posting</button>
       </form>
     </details>
+  </main>
 
+  <main class="wrap" id="view-companies" hidden>
+    <p class="intro">Employers worth aiming for, whether or not they're hiring right now: their workers rate them well, the pay and benefits are good, and the work matters to society. No weapons makers or defence contractors. The health network starts under $30/h and is on the list for its role.</p>
+    <p class="intro small">Bus/metro transfers are counted from your usual start. Walking is fine, and a switch to the REM or to another metro line doesn't count as a transfer.</p>
+    <nav class="tabs" id="co-tabs" aria-label="Filter companies by status"></nav>
+    <section id="co-list" aria-live="polite"></section>
+    <p class="empty" id="co-empty" hidden>No companies here.</p>
+  </main>
+
+  <div class="wrap">
     <details class="panel">
       <summary>Back up or move your statuses and notes</summary>
-      <p>Your statuses, notes and hand-added postings are saved in this browser only. They are not on GitHub and nobody else sees them. Download a backup to keep them safe, or to open them on another phone or computer.</p>
+      <p>Your statuses, notes and hand-added postings, on both pages, are saved in this browser only. They are not on GitHub and nobody else sees them. Download a backup to keep them safe, or to open them on another phone or computer.</p>
       <div class="row">
         <button type="button" id="export">Download backup</button>
         <label class="button">Restore a backup<input type="file" id="import" accept="application/json,.json" hidden></label>
       </div>
       <p class="small" id="io-msg" role="status"></p>
     </details>
-  </main>
+  </div>
 
   <footer class="wrap small">
-    New postings come from the daily Indeed alert and from Québec emploi. “Open posting” opens the Québec emploi offer; “Find on Indeed” searches Indeed for the same title and company.
+    <span id="foot-postings">New postings come from the daily Indeed alert and from Québec emploi. “Open posting” opens the Québec emploi offer; “Find on Indeed” searches Indeed for the same title and company.</span>
+    <span id="foot-companies" hidden>Each company's reasons come from the sources listed on its card. “Find on Indeed” searches Indeed for its current openings in the Montréal area.</span>
   </footer>
 
   <script src="jobs.js"></script>
+  <script src="companies.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

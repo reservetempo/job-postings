@@ -40,14 +40,45 @@
     ["all", "All", () => true]
   ];
 
+  // Goal companies (companies.js): employers worth aiming for even when they
+  // have no posting open. Their statuses and notes live in the same store.
+  const CO_STATUSES = [
+    ["new", "Not started"],
+    ["watching", "Watching"],
+    ["contacted", "Contacted"],
+    ["applied", "Applied"],
+    ["interview", "Interview"],
+    ["offer", "Offer"],
+    ["skip", "Not for me"]
+  ];
+  const CO_STATUS_LABEL = Object.fromEntries(CO_STATUSES);
+  const CO_TABS = [
+    ["open", "Open", s => s !== "skip"],
+    ["watching", "Watching", s => s === "watching"],
+    ["contacted", "Contacted", s => s === "contacted"],
+    ["applied", "Applied", s => s === "applied" || s === "interview" || s === "offer"],
+    ["skip", "Not for me", s => s === "skip"],
+    ["all", "All", () => true]
+  ];
+  // Colours reuse the postings' status colours.
+  const CO_COLOUR = { new: "new", watching: "interested", contacted: "interested", applied: "applied", interview: "interview", offer: "offer", skip: "skip" };
+
   const $ = id => document.getElementById(id);
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
   // ---------- storage ----------
 
   function cleanStore(d) {
-    const out = { jobs: {}, custom: [] };
+    const out = { jobs: {}, custom: [], companies: {} };
     if (!d || typeof d !== "object") return out;
+    if (d.companies && typeof d.companies === "object") {
+      for (const [id, v] of Object.entries(d.companies)) {
+        if (!v || typeof v !== "object") continue;
+        const e = { status: CO_STATUS_LABEL[v.status] ? v.status : "new" };
+        if (typeof v.notes === "string" && v.notes) e.notes = v.notes;
+        if (e.status !== "new" || e.notes) out.companies[String(id)] = e;
+      }
+    }
     if (d.jobs && typeof d.jobs === "object") {
       for (const [id, v] of Object.entries(d.jobs)) {
         if (!v || typeof v !== "object") continue;
@@ -87,12 +118,23 @@
   let store = loadStore();
   function save() { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
 
-  const ui = Object.assign({ tab: "open", sort: "posted", easy: false, showHidden: false, q: "" }, (() => {
+  const ui = Object.assign({ tab: "open", coTab: "open", sort: "posted", easy: false, showHidden: false, q: "" }, (() => {
     try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch (e) { return {}; }
   })());
   if (!TABS.some(t => t[0] === ui.tab)) ui.tab = "open";
+  if (!CO_TABS.some(t => t[0] === ui.coTab)) ui.coTab = "open";
   function saveUi() {
-    localStorage.setItem(UI_KEY, JSON.stringify({ tab: ui.tab, sort: ui.sort, easy: ui.easy, showHidden: ui.showHidden }));
+    localStorage.setItem(UI_KEY, JSON.stringify({ tab: ui.tab, coTab: ui.coTab, sort: ui.sort, easy: ui.easy, showHidden: ui.showHidden }));
+  }
+
+  function coEntry(id) { return store.companies[id] || { status: "new" }; }
+  function coStatusOf(id) { return coEntry(id).status || "new"; }
+  function setCoEntry(id, patch) {
+    const e = Object.assign({ status: "new" }, store.companies[id], patch);
+    for (const k of Object.keys(e)) if (e[k] === undefined || e[k] === "") delete e[k];
+    if (e.status === "new" && !e.notes) delete store.companies[id];
+    else store.companies[id] = e;
+    save();
   }
 
   function entry(id) { return store.jobs[id] || { status: "new" }; }
@@ -345,35 +387,10 @@
       ? el("a", { class: "button", href: safeLink(job.link), target: "_blank", rel: "noopener noreferrer", text: "Open posting ↗" })
       : el("a", { class: "button", href: indeedUrl(job), target: "_blank", rel: "noopener noreferrer", text: "Find on Indeed ↗" });
 
-    const notesBox = el("div", { class: "notes", hidden: true });
-    const area = el("textarea", { "aria-label": "Notes on " + job.title, placeholder: "Contact name, questions, what you sent, next step…" });
-    area.value = e.notes || "";
-    const saved = el("div", { class: "saved" });
-    let timer;
-    area.addEventListener("input", () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        setEntry(id, { notes: area.value });
-        notesBtn.textContent = area.value ? "Notes •" : "Notes";
-        saved.textContent = "Saved";
-        setTimeout(() => { saved.textContent = ""; }, 1200);
-      }, 400);
-    });
-    notesBox.append(area, saved);
+    const notes = notesWidget("Notes on " + job.title, "Contact name, questions, what you sent, next step…",
+      e.notes, v => setEntry(id, { notes: v }));
 
-    const notesBtn = el("button", {
-      type: "button",
-      class: "link",
-      "aria-expanded": "false",
-      text: e.notes ? "Notes •" : "Notes",
-      onclick: () => {
-        notesBox.hidden = !notesBox.hidden;
-        notesBtn.setAttribute("aria-expanded", String(!notesBox.hidden));
-        if (!notesBox.hidden) area.focus();
-      }
-    });
-
-    const actions = el("div", { class: "actions" }, select, link, notesBtn);
+    const actions = el("div", { class: "actions" }, select, link, notes.button);
     if (e.appliedOn && SENT.has(status)) {
       const due = followUpDue(id);
       actions.append(el("span", {
@@ -402,10 +419,195 @@
       chips,
       job.summary ? el("p", { class: "summary", text: job.summary }) : null,
       actions,
-      notesBox);
+      notes.box);
   }
 
+  // A "Notes" button and the text box it opens; saves as you type.
+  function notesWidget(label, placeholder, initial, onSave) {
+    const box = el("div", { class: "notes", hidden: true });
+    const area = el("textarea", { "aria-label": label, placeholder });
+    area.value = initial || "";
+    const saved = el("div", { class: "saved" });
+    let timer;
+    area.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        onSave(area.value);
+        button.textContent = area.value ? "Notes •" : "Notes";
+        saved.textContent = "Saved";
+        setTimeout(() => { saved.textContent = ""; }, 1200);
+      }, 400);
+    });
+    box.append(area, saved);
+    const button = el("button", {
+      type: "button",
+      class: "link",
+      "aria-expanded": "false",
+      text: initial ? "Notes •" : "Notes",
+      onclick: () => {
+        box.hidden = !box.hidden;
+        button.setAttribute("aria-expanded", String(!box.hidden));
+        if (!box.hidden) area.focus();
+      }
+    });
+    return { button, box };
+  }
+
+  // ---------- goal companies ----------
+
+  function allCompanies() { return typeof COMPANIES !== "undefined" ? COMPANIES : []; }
+
+  function coPayText(co) {
+    const p = co.pay;
+    if (!p || typeof p.min !== "number") return co.payText || "Pay not published";
+    const unit = p.per === "year" ? "/yr" : "/h";
+    return p.max == null || p.max === p.min ? money(p.min) + unit : money(p.min) + "–" + money(p.max).slice(1) + unit;
+  }
+
+  function bestTransfers(co) {
+    const t = (co.sites || []).map(s => s.transfers).filter(n => typeof n === "number");
+    return t.length ? Math.min(...t) : null;
+  }
+
+  function transfersText(t) {
+    return t === 0 ? "no transfer" : t + " transfer" + (t === 1 ? "" : "s");
+  }
+
+  function section(title, ...kids) {
+    return el("div", { class: "co-section" }, el("h3", { text: title }), ...kids);
+  }
+
+  function bullets(items) {
+    const ul = el("ul");
+    for (const t of items) ul.append(el("li", null, t));
+    return ul;
+  }
+
+  function coCard(co) {
+    const id = co.id;
+    const e = coEntry(id);
+    const status = e.status || "new";
+
+    const chips = el("div", { class: "chips" });
+    const lowStart = co.pay && typeof co.pay.min === "number" && co.pay.per === "hour" && co.pay.min < MIN_HOURLY;
+    chips.append(el("span", { class: "chip" + (co.pay ? " pay" : " flag") + (lowStart ? " warn" : ""), text: coPayText(co) }));
+    if (co.rating) {
+      chips.append(el("span", {
+        class: "chip",
+        text: "Indeed " + co.rating.score.toFixed(1) + "/5" + (co.rating.scope && co.rating.scope !== "Canada" ? " (" + co.rating.scope + ")" : "")
+      }));
+    }
+    const best = bestTransfers(co);
+    if (best !== null) {
+      chips.append(el("span", { class: "chip" + (best > MAX_TRANSFERS ? " warn" : " flag"), text: "Bus/metro: " + transfersText(best) }));
+    }
+    chips.append(el("span", { class: "chip flag", text: co.fit === "robotics" ? "Fits a robotics diploma" : "Fits a DEP in electromechanics" }));
+    chips.append(el("span", { class: "chip flag", text: co.kind }));
+
+    const body = el("div", { class: "co-body" });
+    body.append(section("Why workers like it", bullets(co.workers || [])));
+
+    const payLines = [];
+    if (co.pay && co.pay.note) payLines.push(co.pay.note);
+    for (const b of co.benefits || []) payLines.push(b);
+    if (payLines.length) body.append(section("Pay and benefits", bullets(payLines)));
+
+    if (co.howIn) body.append(section("Getting in", el("p", { text: co.howIn })));
+    if (co.lookFor && co.lookFor.length) body.append(section("Job titles to look for", el("p", { text: co.lookFor.join(" · ") })));
+
+    const siteLines = (co.sites || []).map(s =>
+      s.name + (typeof s.transfers === "number" ? ": " + transfersText(s.transfers) : ""));
+    if (co.sitesNote) siteLines.push(co.sitesNote);
+    if (siteLines.length) body.append(section("Where", bullets(siteLines)));
+
+    if (co.watch) body.append(el("p", { class: "co-watch", text: co.watch }));
+
+    if (co.sources && co.sources.length) {
+      const src = el("ul", { class: "sources" });
+      for (const s of co.sources) {
+        const url = safeLink(s.url);
+        src.append(el("li", null, url
+          ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer", text: s.label })
+          : s.label));
+      }
+      body.append(el("details", { class: "co-sources" }, el("summary", { text: "Sources" }), src));
+    }
+
+    const select = el("select", { "aria-label": "Status of " + co.name, "data-status": CO_COLOUR[status] });
+    for (const [key, label] of CO_STATUSES) select.append(el("option", { value: key, selected: key === status }, label));
+    select.addEventListener("change", () => { setCoEntry(id, { status: select.value }); render(); });
+
+    const notes = notesWidget("Notes on " + co.name, "Who you talked to, events, what you sent, next step…",
+      e.notes, v => setCoEntry(id, { notes: v }));
+
+    const actions = el("div", { class: "actions" },
+      select,
+      safeLink(co.careers) ? el("a", { class: "button", href: co.careers, target: "_blank", rel: "noopener noreferrer", text: "Careers page ↗" }) : null,
+      el("a", {
+        class: "button",
+        href: "https://ca.indeed.com/jobs?q=" + encodeURIComponent(co.indeed || co.name) + "&l=" + encodeURIComponent("Montréal, QC"),
+        target: "_blank",
+        rel: "noopener noreferrer",
+        text: "Find on Indeed ↗"
+      }),
+      notes.button);
+
+    return el("article", { class: "card co" + (status === "skip" ? " closed" : ""), "data-status": CO_COLOUR[status] },
+      el("h2", { text: co.name }),
+      el("p", { class: "where", text: co.sector }),
+      chips,
+      el("p", { class: "summary", text: co.role }),
+      body,
+      actions,
+      notes.box);
+  }
+
+  function renderCompanies() {
+    const all = allCompanies();
+    let t = all.length + " compan" + (all.length === 1 ? "y" : "ies") + " to aim for";
+    if (typeof COMPANIES_UPDATED !== "undefined") t += " · updated " + fmtDate(COMPANIES_UPDATED);
+    $("meta").textContent = t;
+
+    const tabs = $("co-tabs");
+    tabs.textContent = "";
+    for (const [key, label, test] of CO_TABS) {
+      const count = all.filter(c => test(coStatusOf(c.id))).length;
+      tabs.append(el("button", {
+        type: "button",
+        class: "tab",
+        "aria-pressed": String(ui.coTab === key),
+        onclick: () => { ui.coTab = key; saveUi(); render(); }
+      }, label, el("span", { class: "n", text: String(count) })));
+    }
+
+    const tab = CO_TABS.find(x => x[0] === ui.coTab);
+    const shown = all.filter(c => tab[2](coStatusOf(c.id)));
+    const box = $("co-list");
+    box.textContent = "";
+    for (const c of shown) box.append(coCard(c));
+    $("co-empty").hidden = shown.length > 0;
+  }
+
+  // ---------- views ----------
+
+  function currentView() { return location.hash === "#companies" ? "companies" : "postings"; }
+
+  function showView() {
+    const v = currentView();
+    $("view-postings").hidden = v !== "postings";
+    $("view-companies").hidden = v !== "companies";
+    $("foot-postings").hidden = v !== "postings";
+    $("foot-companies").hidden = v !== "companies";
+    for (const k of ["postings", "companies"]) {
+      const a = $("view-link-" + k);
+      if (k === v) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    }
+  }
+  window.addEventListener("hashchange", () => { showView(); render(); });
+
   function render() {
+    if (currentView() === "companies") { renderCompanies(); return; }
     const all = allJobs();
     const hidden = all.filter(isHidden);
     const jobs = ui.showHidden ? all : all.filter(j => !isHidden(j));
@@ -471,7 +673,7 @@
       let d;
       try { d = JSON.parse(txt); } catch (e) { $("io-msg").textContent = "That file is not a backup from this page."; return; }
       const next = cleanStore(d && d.data ? d.data : d);
-      const n = Object.keys(next.jobs).length + next.custom.length;
+      const n = Object.keys(next.jobs).length + next.custom.length + Object.keys(next.companies).length;
       if (!n) { $("io-msg").textContent = "That backup is empty."; return; }
       if (!confirm("Replace the statuses and notes in this browser with the backup?")) return;
       store = next;
@@ -481,5 +683,6 @@
     }).finally(() => { ev.target.value = ""; });
   });
 
+  showView();
   render();
 })();

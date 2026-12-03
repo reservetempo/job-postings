@@ -17,6 +17,7 @@ Then open http://localhost:8000/. Opening `index.html` directly also works.
 ## Files
 
 - `jobs.js`: the postings (Claude adds new ones from the job alerts, see `CLAUDE.md`)
+- `companies.js`: the goal companies, employers worth aiming for even when they have no posting open (the "Goal companies" section)
 - `tools/quebec_emploi.py`: lists matching Québec emploi offers from the site's public sitemap and offer pages
 - `app.js`: filters, statuses, notes, backup and restore
 - `style.css`, `index.html`

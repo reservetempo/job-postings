@@ -1,6 +1,6 @@
 # Job postings
 
-A page for keeping track of job postings from email job alerts: mark each one New, Interested, Applied, Interview, Offer, Rejected or Not for me, keep notes, and see which applications are due for a follow-up.
+A page for keeping track of job postings from email job alerts and Québec emploi: mark each one New, Interested, Applied, Interview, Offer, Rejected or Not for me, keep notes, and see which applications are due for a follow-up.
 
 Live: https://reservetempo.github.io/job-postings/
 
@@ -17,5 +17,6 @@ Then open http://localhost:8000/. Opening `index.html` directly also works.
 ## Files
 
 - `jobs.js`: the postings (Claude adds new ones from the job alerts, see `CLAUDE.md`)
+- `tools/quebec_emploi.py`: lists matching Québec emploi offers from the site's public sitemap and offer pages
 - `app.js`: filters, statuses, notes, backup and restore
 - `style.css`, `index.html`

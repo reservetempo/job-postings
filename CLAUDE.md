@@ -5,14 +5,25 @@ A tracker for the user's job postings, live at https://reservetempo.github.io/jo
 | File | Role |
 |---|---|
 | `jobs.js` | The postings (`JOBS`) and the date of the last update (`JOBS_UPDATED`). Claude adds postings here. |
-| `app.js` | Tabs by status, search, sort, notes, follow-up reminder (7 days after Applied), the night-shift and low-pay filter, add by hand, backup and restore |
+| `app.js` | Tabs by status, search, sort, notes, follow-up reminder (7 days after Applied), the filter that hides postings (below), add by hand, backup and restore |
 | `style.css`, `index.html` | Layout, phone first, light and dark |
+| `tools/quebec_emploi.py` | Lists the Québec emploi offers that match the search, as JSON (read only) |
 
-**The repo is public.** The user's statuses, notes and hand-added postings stay in their browser's localStorage. Never put them in the repo, and never put the user's name, email address, Gmail links or the alert emails' own links in it (those are personal tracking links).
+**The repo is public.** The user's statuses, notes and hand-added postings stay in their browser's localStorage. Never put them in the repo, and never put the user's name, email address, where they live or start their trips, Gmail links or the alert emails' own links in it (those are personal tracking links). A Québec emploi offer's public page link is fine. Don't put commute times in it either: with several of them, someone could work out where the user lives. Only the number of transfers goes in.
 
 ## What the page hides
 
-The user doesn't want night shifts or pay under $30 an hour (2026-12-03). The page hides, by default, every alert posting still at status New that has `nightShift: true` or whose pay starts under `MIN_HOURLY` ($30/h, with a yearly salary divided by 2080 h). A posting with no pay listed stays in view. A line above the list counts the hidden ones and has a "Show them" toggle. Once the user gives a posting a status, or adds one by hand, it is never hidden. Keep low-pay and night-shift postings in `jobs.js` anyway: the filter is the page's job.
+The user doesn't want night shifts, pay under $30 an hour, or a bus/metro trip with too many transfers (2026-12-03). The page hides, by default, every posting still at status New that has:
+
+- `nightShift: true`,
+- pay that starts under `MIN_HOURLY` ($30/h; a yearly salary is divided by 2080 h), or
+- `transfers` above `MAX_TRANSFERS` (1). Canfab in Saint-Bruno (metro, metro, then bus) is the user's example of too many.
+
+A posting with no pay listed, or no `transfers`, stays in view. A line above the list counts the hidden ones and has a "Show them" toggle. Once the user gives a posting a status, or adds one by hand, it is never hidden. Keep these postings in `jobs.js` anyway: the filter is the page's job.
+
+## Transit check
+
+The user gets around by bus and metro. Where their trips start is in Claude's private memory note about this page, never in this repo. If you don't have it, leave `transfers` out. When a posting has a street address or postal code (Québec emploi offers do; Indeed alerts give only the city), open Google Maps directions in the browser from that starting point, in transit mode (`https://www.google.com/maps/dir/?api=1&origin=<start>&destination=<address>&travelmode=transit`). Count the vehicles on the best weekday-daytime trips: the fewest, minus one, is `transfers` (metro then bus = 1). A city alone isn't enough: leave `transfers` out.
 
 ## Adding postings from the job alerts
 
@@ -31,3 +42,16 @@ The postings come from job alert emails in the user's job-search Gmail account, 
    - Skip a posting that is plainly another trade (a pharmacy technician, say), and say so in the report.
 3. Set `JOBS_UPDATED` to today and run `node --check jobs.js`.
 4. Preview it at phone width, then commit and push in this folder and check the live page.
+
+## Adding postings from Québec emploi
+
+Québec emploi (quebecemploi.gouv.qc.ca, the Québec government's job board, Emploi-Québec's) has no email alerts for job seekers, and its search API refuses requests from outside the site. Don't work around that. The script reads what the site offers to crawlers instead: the sitemap from robots.txt, then each matching offer's public page and its schema.org `JobPosting` data.
+
+1. Run `python tools/quebec_emploi.py --since <JOBS_UPDATED>` in this folder (leave out `--since` for every open offer). It prints JSON: the offers within 30 km of downtown Montréal whose title matches the trades of the Indeed alerts, minus those already in `jobs.js`. Each has the title, employer, address, pay, post date, hours, words about nights (`night_words`) and the start of the description.
+2. Read each description. Skip other trades (appliance repair, say) and say so in the report. Add the rest like the alert postings, with these differences:
+   - `source: "Québec emploi"`, `link`: the offer's URL, `easyApply: false`, `responsive: false`.
+   - `pay`: from the structured pay, or from the description when that's empty (agencies often write "Salaire : 44.86 $ / heure" only in the text).
+   - `location`: where the work is. An agency's office address isn't the workplace: take the place from the description when it says so.
+   - `nightShift`: read the description. "Soir et nuit" or a night premium on a rotating shift counts; an evening shift alone doesn't.
+   - `transfers`: run the transit check above on the address.
+3. Then steps 3 and 4 above.

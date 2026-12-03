@@ -7,9 +7,11 @@
   const UI_KEY = "jobPostings.ui";
   const FOLLOW_UP_DAYS = 7;
   const HOURS_PER_YEAR = 2080;
-  // Hidden by default (the user's rule, 2026-12-03): night shifts (nightShift
-  // in jobs.js, day/night rotations included) and pay that starts under this.
+  // Hidden by default (the user's rules, 2026-12-03): night shifts (nightShift
+  // in jobs.js, day/night rotations included), pay that starts under
+  // MIN_HOURLY, and a bus/metro trip with more than MAX_TRANSFERS transfers.
   const MIN_HOURLY = 30;
+  const MAX_TRANSFERS = 1;
 
   const STATUSES = [
     ["new", "New"],
@@ -174,8 +176,12 @@
 
   // Only alert postings you haven't touched are hidden: once you give one a
   // status, or add it by hand, it stays in view.
+  function farByTransit(job) {
+    return typeof job.transfers === "number" && job.transfers > MAX_TRANSFERS;
+  }
+
   function isHidden(job) {
-    return !job.custom && statusOf(job.id) === "new" && (!!job.nightShift || lowPay(job));
+    return !job.custom && statusOf(job.id) === "new" && (!!job.nightShift || lowPay(job) || farByTransit(job));
   }
 
   function indeedUrl(job) {
@@ -234,7 +240,7 @@
 
   function renderMeta(jobs) {
     const n = typeof JOBS !== "undefined" ? JOBS.length : 0;
-    let t = n + " posting" + (n === 1 ? "" : "s") + " from job alerts";
+    let t = n + " posting" + (n === 1 ? "" : "s") + " from Indeed alerts and Québec emploi";
     if (store.custom.length) t += " + " + store.custom.length + " added by you";
     if (typeof JOBS_UPDATED !== "undefined") t += " · updated " + fmtDate(JOBS_UPDATED);
     $("meta").textContent = t;
@@ -261,7 +267,7 @@
     p.hidden = false;
     const n = hidden.length;
     const what = n === 1 ? "posting" : "postings";
-    const why = "night shifts or pay under $" + MIN_HOURLY + "/h";
+    const why = "night shifts, pay under $" + MIN_HOURLY + "/h or " + (MAX_TRANSFERS + 1) + "+ bus/metro transfers";
     p.append(
       ui.showHidden ? "Showing " + n + " " + what + " with " + why + ". " : n + " " + what + " hidden: " + why + ". ",
       el("button", {
@@ -291,6 +297,13 @@
     const pay = payText(job);
     chips.append(el("span", { class: "chip" + (pay ? " pay" : " flag") + (lowPay(job) ? " warn" : ""), text: pay || "Pay not listed" }));
     if (job.nightShift) chips.append(el("span", { class: "chip warn", text: "Night shifts" }));
+    if (typeof job.transfers === "number") {
+      const t = job.transfers;
+      chips.append(el("span", {
+        class: "chip" + (farByTransit(job) ? " warn" : " flag"),
+        text: "Bus/metro: " + (t === 0 ? "no transfer" : t + " transfer" + (t === 1 ? "" : "s"))
+      }));
+    }
     if (job.posted) {
       const approx = job.custom ? "" : "~";
       chips.append(el("span", { class: "chip", text: "Posted " + approx + fmtDate(job.posted) + " (" + ago(job.posted) + ")" }));
@@ -298,6 +311,7 @@
     if (job.easyApply) chips.append(el("span", { class: "chip flag", text: "Easy apply" }));
     if (job.responsive) chips.append(el("span", { class: "chip flag", text: "Responsive employer" }));
     if (job.custom) chips.append(el("span", { class: "chip flag", text: "Added by you" }));
+    else if (job.source && job.source !== "Indeed alert") chips.append(el("span", { class: "chip flag", text: job.source }));
 
     const select = el("select", { "aria-label": "Status of " + job.title, "data-status": status });
     for (const [key, label] of STATUSES) select.append(el("option", { value: key, selected: key === status }, label));
@@ -310,8 +324,8 @@
       render();
     });
 
-    const link = job.custom && job.link
-      ? el("a", { class: "button", href: job.link, target: "_blank", rel: "noopener noreferrer", text: "Open posting ↗" })
+    const link = safeLink(job.link)
+      ? el("a", { class: "button", href: safeLink(job.link), target: "_blank", rel: "noopener noreferrer", text: "Open posting ↗" })
       : el("a", { class: "button", href: indeedUrl(job), target: "_blank", rel: "noopener noreferrer", text: "Find on Indeed ↗" });
 
     const notesBox = el("div", { class: "notes", hidden: true });

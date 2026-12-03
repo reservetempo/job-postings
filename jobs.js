@@ -8,9 +8,11 @@
 // when the alert says "2 days ago"), seen (date of the alert email),
 // source, easyApply, responsive, summary (short notes in our own words),
 // search (optional: the words for the "Find on Indeed" search when title +
-// company is too long), nightShift (true when the job has night shifts,
-// day/night rotations included: the page hides those by default, and also
-// postings whose pay starts under $30/h).
+// company is too long), link (the posting's public page, for postings that
+// aren't from Indeed), nightShift (true when the job has night shifts,
+// day/night rotations included), transfers (the fewest transfers on a
+// weekday-morning bus/metro trip from home, when checked). The page hides,
+// by default, night shifts, pay that starts under $30/h and 2+ transfers.
 
 const JOBS_UPDATED = "2026-12-03";
 
@@ -26,7 +28,8 @@ const JOBS = [
     source: "Indeed alert",
     easyApply: true,
     responsive: false,
-    summary: "Evening or day shift at their packaging plant in Saint-Bruno-de-Montarville."
+    summary: "Evening or day shift at their packaging plant in Saint-Bruno-de-Montarville.",
+    transfers: 2
   },
   {
     id: "kuby-robotic-technicien-service-terrain-montreal",
@@ -148,6 +151,34 @@ const JOBS = [
     summary: "Diagnosing and troubleshooting production machines. Industrial electricity and mechanics."
   },
   {
+    id: "groupe-pmlc-technicien-instrumentation-controle-montreal",
+    title: "Technicien/technicienne en instrumentation et en contrôle",
+    company: "Le Groupe PMLC",
+    location: "Montréal, QC",
+    pay: { min: 44.86, max: 44.86, per: "hour" },
+    posted: "2026-11-30",
+    seen: "2026-12-03",
+    source: "Québec emploi",
+    link: "https://www.quebecemploi.gouv.qc.ca/5161ef9b-7f68-44f7-af0a-ac33be74c09a-technicientechnicienne-en-instrumentation-et-en-controle-varennes/visualisation-de-l-offre",
+    easyApply: false,
+    responsive: false,
+    summary: "A placement agency hiring for a food plant in Montréal. Days, Monday to Friday, 6:30 to 14:30. Asks for a DEC or AEC and a licence C."
+  },
+  {
+    id: "groupe-pmlc-electromecanicien-boucherville",
+    title: "Électromécanicien/électromécanicienne",
+    company: "Le Groupe PMLC",
+    location: "Boucherville, QC",
+    pay: { min: 30.45, max: 34.05, per: "hour" },
+    posted: "2026-11-30",
+    seen: "2026-12-03",
+    source: "Québec emploi",
+    link: "https://www.quebecemploi.gouv.qc.ca/81ece8b9-3a87-4c76-a18e-8c9d17676e5b-electromecanicienelectromecanicienne-varennes/visualisation-de-l-offre",
+    easyApply: false,
+    responsive: false,
+    summary: "A placement agency hiring for an industrial plant in Boucherville. Evenings, 14:00 to 22:00. DEP and 2 years of experience; $34.05/h after a year."
+  },
+  {
     id: "cascades-electromecanicien-montreal",
     title: "Électromécanicien",
     company: "Cascades",
@@ -201,5 +232,66 @@ const JOBS = [
     responsive: true,
     summary: "Day/night rotation.",
     nightShift: true
+  },
+  {
+    id: "aliments-roma-electromecanicien-montreal",
+    title: "Électromécanicien(ne)",
+    company: "Les Aliments Roma Ltée",
+    location: "Montréal (Saint-Laurent), QC",
+    pay: { min: 30, max: 34.44, per: "hour" },
+    posted: "2026-11-17",
+    seen: "2026-12-03",
+    source: "Québec emploi",
+    link: "https://www.quebecemploi.gouv.qc.ca/b5c5d33a-8c03-4576-b598-4c92de758bdc-electromecanicienne-montreal/visualisation-de-l-offre",
+    easyApply: false,
+    responsive: false,
+    summary: "Maintenance at a food plant in Saint-Laurent: day or evening (4 × 10 h) or weekends (3 × 12 h). Asks for a DEP and 3 years of experience.",
+    transfers: 1
+  },
+  {
+    id: "bertoldi-electromecanicien-laval",
+    title: "Électromécanicien/électromécanicienne",
+    company: "Centre d'affutage Bertoldi inc",
+    location: "Laval, QC",
+    pay: { min: 30, max: 45, per: "hour" },
+    posted: "2026-11-17",
+    seen: "2026-12-03",
+    source: "Québec emploi",
+    link: "https://www.quebecemploi.gouv.qc.ca/8f951b21-24ed-4c87-980f-7061963cb36c-electromecanicienelectromecanicienne-laval/visualisation-de-l-offre",
+    easyApply: false,
+    responsive: false,
+    summary: "Services food-processing equipment in the shop and on the road. A truck is provided.",
+    transfers: 1
+  },
+  {
+    id: "specialistes-ava-electromecanicien-boucherville",
+    title: "Électromécanicien/électromécanicienne",
+    company: "Les Spécialistes AVA inc.",
+    location: "Boucherville, QC",
+    pay: { min: 30, max: 40, per: "hour" },
+    posted: "2026-11-13",
+    seen: "2026-12-03",
+    source: "Québec emploi",
+    link: "https://www.quebecemploi.gouv.qc.ca/9c3cc0ee-03ae-45c5-acd9-8ec779daf75b-electromecanicienelectromecanicienne-boucherville/visualisation-de-l-offre",
+    easyApply: false,
+    responsive: false,
+    summary: "Service work at client plants on the South Shore, with evening and night work possible. Asks for a DEP and a driver's licence.",
+    nightShift: true,
+    transfers: 2
+  },
+  {
+    id: "universite-de-montreal-technicien-systemes-electriques-montreal",
+    title: "Technicienne ou technicien en systèmes électriques",
+    company: "Université de Montréal",
+    location: "Montréal, QC",
+    pay: null,
+    posted: "2026-11-05",
+    seen: "2026-12-03",
+    source: "Québec emploi",
+    link: "https://www.quebecemploi.gouv.qc.ca/31c274e9-8070-477a-a56d-768b92b6fd8b-technicienne-ou-technicien-en-systemes-electriques-montreal/visualisation-de-l-offre",
+    easyApply: false,
+    responsive: false,
+    summary: "Maintains the campus's medium- and low-voltage networks, generators and control instruments. No pay listed.",
+    transfers: 0
   }
 ];

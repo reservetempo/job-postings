@@ -11,8 +11,11 @@
 // company is too long), link (the posting's public page, for postings that
 // aren't from Indeed), nightShift (true when the job has night shifts,
 // day/night rotations included), transfers (the fewest transfers on a
-// weekday-morning bus/metro trip from home, when checked). The page hides,
-// by default, night shifts, pay that starts under $30/h and 2+ transfers.
+// weekday-morning bus/metro trip from home, when checked), experienceYears
+// (the fewest years of experience the posting requires; "an asset" doesn't
+// count), licenceC (true when it requires an electrician's licence: licence C
+// or a CCQ card). The page hides, by default, night shifts, pay that starts
+// under $30/h, 2+ transfers, 2+ years of experience and a required licence.
 
 const JOBS_UPDATED = "2026-12-03";
 
@@ -69,7 +72,9 @@ const JOBS = [
     source: "Indeed alert",
     easyApply: false,
     responsive: false,
-    summary: "Equipment maintenance, with senior technicians to call on for complex control-system problems."
+    summary: "Night shift, Sunday to Thursday, 10 pm to 6:30 am. Asks for 4 years of industrial maintenance experience.",
+    nightShift: true,
+    experienceYears: 4
   },
   {
     id: "damotech-technicien-installation-laval",
@@ -95,7 +100,8 @@ const JOBS = [
     source: "Indeed alert",
     easyApply: false,
     responsive: false,
-    summary: "Controls integration at an HVAC and building-systems company. No pay in the alert."
+    summary: "Building-automation and HVAC controls. Asks for an engineering or technical degree and 2 to 4 years of experience. No pay in the alert.",
+    experienceYears: 2
   },
   {
     id: "lacouronne-electromecanicien-maintenance-montreal",
@@ -122,7 +128,9 @@ const JOBS = [
     source: "Indeed alert",
     easyApply: false,
     responsive: false,
-    summary: "Maintenance in food production. The alert gives no city, only the province."
+    summary: "Food plant running 24/7: shifts can be day, evening, night or weekend, possibly rotating. Asks for 3 to 5 years of experience. No city given.",
+    nightShift: true,
+    experienceYears: 3
   },
   {
     id: "pyrox-electromecanicien-terrebonne",
@@ -148,7 +156,8 @@ const JOBS = [
     source: "Indeed alert",
     easyApply: true,
     responsive: false,
-    summary: "Diagnosing and troubleshooting production machines. Industrial electricity and mechanics."
+    summary: "Troubleshooting production machines, days 5:00 to 13:30. Asks for 5 years of experience (required).",
+    experienceYears: 5
   },
   {
     id: "groupe-pmlc-technicien-instrumentation-controle-montreal",
@@ -162,7 +171,9 @@ const JOBS = [
     link: "https://www.quebecemploi.gouv.qc.ca/5161ef9b-7f68-44f7-af0a-ac33be74c09a-technicientechnicienne-en-instrumentation-et-en-controle-varennes/visualisation-de-l-offre",
     easyApply: false,
     responsive: false,
-    summary: "A placement agency hiring for a food plant in Montréal. Days, Monday to Friday, 6:30 to 14:30. Asks for a DEC or AEC and a licence C."
+    summary: "A placement agency hiring for a food plant in Montréal. Days, Monday to Friday, 6:30 to 14:30. Asks for a DEC or AEC and a licence C.",
+    experienceYears: 3,
+    licenceC: true
   },
   {
     id: "groupe-pmlc-electromecanicien-boucherville",
@@ -176,7 +187,8 @@ const JOBS = [
     link: "https://www.quebecemploi.gouv.qc.ca/81ece8b9-3a87-4c76-a18e-8c9d17676e5b-electromecanicienelectromecanicienne-varennes/visualisation-de-l-offre",
     easyApply: false,
     responsive: false,
-    summary: "A placement agency hiring for an industrial plant in Boucherville. Evenings, 14:00 to 22:00. DEP and 2 years of experience; $34.05/h after a year."
+    summary: "A placement agency hiring for an industrial plant in Boucherville. Evenings, 14:00 to 22:00. DEP and 2 years of experience; $34.05/h after a year.",
+    experienceYears: 2
   },
   {
     id: "cascades-electromecanicien-montreal",
@@ -203,7 +215,8 @@ const JOBS = [
     source: "Indeed alert",
     easyApply: true,
     responsive: false,
-    summary: "Field service on forklifts. Wants repair experience on cars, diesel, lift trucks or heavy equipment."
+    summary: "Field service on forklifts, day shift Monday to Friday. Asks for 2 years of mechanical repair experience and a clean driving record.",
+    experienceYears: 2
   },
   {
     id: "expert-convoyeur-electromecanicien-montreal",
@@ -217,7 +230,7 @@ const JOBS = [
     source: "Indeed alert",
     easyApply: true,
     responsive: false,
-    summary: "Electrical and mechanical troubleshooting of conveyor systems, and new conveyor installations."
+    summary: "Troubleshooting and installing conveyor systems. Asks for a DEP in industrial mechanics; a DEC in automation is a plus. No years of experience given."
   },
   {
     id: "cascades-electromecanicien-rotation-candiac",
@@ -246,7 +259,8 @@ const JOBS = [
     easyApply: false,
     responsive: false,
     summary: "Maintenance at a food plant in Saint-Laurent: day or evening (4 × 10 h) or weekends (3 × 12 h). Asks for a DEP and 3 years of experience.",
-    transfers: 1
+    transfers: 1,
+    experienceYears: 3
   },
   {
     id: "bertoldi-electromecanicien-laval",
@@ -260,8 +274,9 @@ const JOBS = [
     link: "https://www.quebecemploi.gouv.qc.ca/8f951b21-24ed-4c87-980f-7061963cb36c-electromecanicienelectromecanicienne-laval/visualisation-de-l-offre",
     easyApply: false,
     responsive: false,
-    summary: "Services food-processing equipment in the shop and on the road. A truck is provided.",
-    transfers: 1
+    summary: "Services food-processing equipment in the shop and on the road. A truck is provided. Asks for 1 to 2 years of experience.",
+    transfers: 1,
+    experienceYears: 1
   },
   {
     id: "specialistes-ava-electromecanicien-boucherville",
@@ -284,14 +299,16 @@ const JOBS = [
     title: "Technicienne ou technicien en systèmes électriques",
     company: "Université de Montréal",
     location: "Montréal, QC",
-    pay: null,
+    pay: { min: 31.80, max: 41.46, per: "hour" },
     posted: "2026-11-05",
     seen: "2026-12-03",
     source: "Québec emploi",
     link: "https://www.quebecemploi.gouv.qc.ca/31c274e9-8070-477a-a56d-768b92b6fd8b-technicienne-ou-technicien-en-systemes-electriques-montreal/visualisation-de-l-offre",
     easyApply: false,
     responsive: false,
-    summary: "Maintains the campus's medium- and low-voltage networks, generators and control instruments. No pay listed.",
-    transfers: 0
+    summary: "Maintains the campus's medium- and low-voltage networks, generators and control instruments. Asks for 3 years of experience, an electrician's licence and a driver's licence.",
+    transfers: 0,
+    experienceYears: 3,
+    licenceC: true
   }
 ];

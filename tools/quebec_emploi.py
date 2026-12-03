@@ -43,6 +43,19 @@ EXCLUDE = re.compile(
     r"|genie|qualite|budget|architect|laboratoire|informatique|comptab|pharmac|dentaire"
     r"|operat")
 NIGHT = re.compile(r"\bnuits?\b|\bnight|jour\s*/\s*nuit|rotation", re.I)
+# Sentences that ask for years of experience or an electrician's licence.
+YEARS = re.compile(r"[^.;\n]*\b\d+\s*(?:à\s*\d+\s*)?(?:ans|années?|years?)\b[^.;\n]*", re.I)
+LICENCE = re.compile(r"[^.;\n]*(?:licence\s*C\b|classe\s*C\b|carte\s+de\s+compétence|certificat\s+de\s+qualification)[^.;\n]*", re.I)
+
+
+def experience_field(page):
+    """The offer page's own "Expérience" field: "Aucune expérience", "1 à 2 ans"…"""
+    t = re.sub(r"<script.*?</script>|<style.*?</style>", " ", page, flags=re.S)
+    lines = [x.strip() for x in html.unescape(re.sub(r"<[^>]+>", "\n", t)).splitlines() if x.strip()]
+    for i, line in enumerate(lines[:-1]):
+        if line == "Expérience":
+            return lines[i + 1]
+    return None
 
 
 def get(url):
@@ -110,7 +123,8 @@ def main():
         if i:
             time.sleep(1)
         try:
-            jp = job_posting(get(url))
+            page = get(url)
+            jp = job_posting(page)
         except Exception as e:  # one bad page shouldn't stop the run
             skipped.append({"url": url, "why": str(e)})
             continue
@@ -141,6 +155,9 @@ def main():
             "hours": jp.get("workHours"),
             "employment_type": jp.get("employmentType"),
             "night_words": night,
+            "experience_field": experience_field(page),
+            "experience_words": [m.group(0).strip() for m in YEARS.finditer(desc)][:5],
+            "licence_words": [m.group(0).strip() for m in LICENCE.finditer(desc)][:3],
             "description": desc[:1500],
         })
 

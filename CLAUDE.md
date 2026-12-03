@@ -5,7 +5,7 @@ A tracker for the user's job postings, live at https://reservetempo.github.io/jo
 | File | Role |
 |---|---|
 | `jobs.js` | The postings (`JOBS`) and the date of the last update (`JOBS_UPDATED`). Claude adds postings here. |
-| `app.js` | Tabs by status, search, sort, notes, follow-up reminder (7 days after Applied), the filter that hides postings (below), add by hand, backup and restore |
+| `app.js` | Tabs by status, search, sort, notes, follow-up reminder (7 days after Applied), the filter that hides postings (below; the limits are constants at the top), add by hand, backup and restore |
 | `style.css`, `index.html` | Layout, phone first, light and dark |
 | `tools/quebec_emploi.py` | Lists the Québec emploi offers that match the search, as JSON (read only) |
 
@@ -13,13 +13,15 @@ A tracker for the user's job postings, live at https://reservetempo.github.io/jo
 
 ## What the page hides
 
-The user doesn't want night shifts, pay under $30 an hour, or a bus/metro trip with too many transfers (2026-12-03). The page hides, by default, every posting still at status New that has:
+The user is finishing a DEP in electromechanics, has no electrician's licence, and doesn't want night shifts, pay under $30 an hour, or a bus/metro trip with too many transfers (2026-12-03). The page hides, by default, every posting still at status New that has:
 
 - `nightShift: true`,
-- pay that starts under `MIN_HOURLY` ($30/h; a yearly salary is divided by 2080 h), or
-- `transfers` above `MAX_TRANSFERS` (1). Canfab in Saint-Bruno (metro, metro, then bus) is the user's example of too many.
+- pay that starts under `MIN_HOURLY` ($30/h; a yearly salary is divided by 2080 h),
+- `transfers` above `MAX_TRANSFERS` (1). Canfab in Saint-Bruno (metro, metro, then bus) is the user's example of too many,
+- `experienceYears` above `MAX_YEARS` (1): the fewest years the posting requires ("3 à 5 ans" gives 3). Experience described as an asset, preferred or "un atout" doesn't count. When the description and Québec emploi's own Expérience field disagree, take the number the description states, or
+- `licenceC: true`: it requires an electrician's licence (licence C, classe C, certificat de qualification or a CCQ carte de compétence d'électricien).
 
-A posting with no pay listed, or no `transfers`, stays in view. A line above the list counts the hidden ones and has a "Show them" toggle. Once the user gives a posting a status, or adds one by hand, it is never hidden. Keep these postings in `jobs.js` anyway: the filter is the page's job.
+A posting where a fact is missing stays in view. Leave the field out when you couldn't read the full posting. A line above the list counts the hidden ones and has a "Show them" toggle. Once the user gives a posting a status, or adds one by hand, it is never hidden. Keep these postings in `jobs.js` anyway: the filter is the page's job.
 
 ## Transit check
 
@@ -40,6 +42,7 @@ The postings come from job alert emails in the user's job-search Gmail account, 
    - `search` (optional): shorter words for the "Find on Indeed" search, when title + company is long.
    - `nightShift: true` when the title or snippet mentions night work (nuit, night, a day/night rotation, "jour, nuit, rotation"). Evening shifts (soir) are not night shifts.
    - Skip a posting that is plainly another trade (a pharmacy technician, say), and say so in the report.
+   - **Read the full posting**, because the alert's snippet leaves out most of what the page filters on. In the browser, open `https://ca.indeed.com/jobs?q=<title words + company>&l=<city>`, find the card with the same title, company and pay (`a[data-jk]` links; the card's text also shows Indeed's shift tags such as "Night shift"), then open `https://ca.indeed.com/viewjob?jk=<jk>`. From its text take `experienceYears`, `licenceC`, `nightShift` (Indeed's "Night shift" tag counts) and the street address for the transit check, and put the requirements in the summary. Don't sign in to Indeed. If Indeed shows a CAPTCHA or won't load, leave those fields out and say so in the report.
 3. Set `JOBS_UPDATED` to today and run `node --check jobs.js`.
 4. Preview it at phone width, then commit and push in this folder and check the live page.
 
@@ -47,11 +50,12 @@ The postings come from job alert emails in the user's job-search Gmail account, 
 
 Québec emploi (quebecemploi.gouv.qc.ca, the Québec government's job board, Emploi-Québec's) has no email alerts for job seekers, and its search API refuses requests from outside the site. Don't work around that. The script reads what the site offers to crawlers instead: the sitemap from robots.txt, then each matching offer's public page and its schema.org `JobPosting` data.
 
-1. Run `python tools/quebec_emploi.py --since <JOBS_UPDATED>` in this folder (leave out `--since` for every open offer). It prints JSON: the offers within 30 km of downtown Montréal whose title matches the trades of the Indeed alerts, minus those already in `jobs.js`. Each has the title, employer, address, pay, post date, hours, words about nights (`night_words`) and the start of the description.
+1. Run `python tools/quebec_emploi.py --since <JOBS_UPDATED>` in this folder (leave out `--since` for every open offer). It prints JSON: the offers within 30 km of downtown Montréal whose title matches the trades of the Indeed alerts, minus those already in `jobs.js`. Each has the title, employer, address, pay, post date, hours, the sentences about nights, years of experience and licences (`night_words`, `experience_words`, `licence_words`), the offer page's own Expérience field (`experience_field`) and the start of the description.
 2. Read each description. Skip other trades (appliance repair, say) and say so in the report. Add the rest like the alert postings, with these differences:
    - `source: "Québec emploi"`, `link`: the offer's URL, `easyApply: false`, `responsive: false`.
    - `pay`: from the structured pay, or from the description when that's empty (agencies often write "Salaire : 44.86 $ / heure" only in the text).
    - `location`: where the work is. An agency's office address isn't the workplace: take the place from the description when it says so.
    - `nightShift`: read the description. "Soir et nuit" or a night premium on a rotating shift counts; an evening shift alone doesn't.
+   - `experienceYears`, `licenceC`: from `experience_words`, `licence_words` and `experience_field`, as described under "What the page hides".
    - `transfers`: run the transit check above on the address.
 3. Then steps 3 and 4 above.

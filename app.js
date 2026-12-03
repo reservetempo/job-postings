@@ -9,9 +9,12 @@
   const HOURS_PER_YEAR = 2080;
   // Hidden by default (the user's rules, 2026-12-03): night shifts (nightShift
   // in jobs.js, day/night rotations included), pay that starts under
-  // MIN_HOURLY, and a bus/metro trip with more than MAX_TRANSFERS transfers.
+  // MIN_HOURLY, a bus/metro trip with more than MAX_TRANSFERS transfers, more
+  // than MAX_YEARS years of required experience, and a required electrician's
+  // licence (licenceC), which the user doesn't have.
   const MIN_HOURLY = 30;
   const MAX_TRANSFERS = 1;
+  const MAX_YEARS = 1;
 
   const STATUSES = [
     ["new", "New"],
@@ -180,8 +183,13 @@
     return typeof job.transfers === "number" && job.transfers > MAX_TRANSFERS;
   }
 
+  function tooSenior(job) {
+    return (typeof job.experienceYears === "number" && job.experienceYears > MAX_YEARS) || !!job.licenceC;
+  }
+
   function isHidden(job) {
-    return !job.custom && statusOf(job.id) === "new" && (!!job.nightShift || lowPay(job) || farByTransit(job));
+    return !job.custom && statusOf(job.id) === "new" &&
+      (!!job.nightShift || lowPay(job) || farByTransit(job) || tooSenior(job));
   }
 
   function indeedUrl(job) {
@@ -267,7 +275,8 @@
     p.hidden = false;
     const n = hidden.length;
     const what = n === 1 ? "posting" : "postings";
-    const why = "night shifts, pay under $" + MIN_HOURLY + "/h or " + (MAX_TRANSFERS + 1) + "+ bus/metro transfers";
+    const why = "night shifts, pay under $" + MIN_HOURLY + "/h, " + (MAX_TRANSFERS + 1) + "+ bus/metro transfers, " +
+      (MAX_YEARS + 1) + "+ years of experience or a licence C";
     p.append(
       ui.showHidden ? "Showing " + n + " " + what + " with " + why + ". " : n + " " + what + " hidden: " + why + ". ",
       el("button", {
@@ -297,6 +306,14 @@
     const pay = payText(job);
     chips.append(el("span", { class: "chip" + (pay ? " pay" : " flag") + (lowPay(job) ? " warn" : ""), text: pay || "Pay not listed" }));
     if (job.nightShift) chips.append(el("span", { class: "chip warn", text: "Night shifts" }));
+    if (typeof job.experienceYears === "number" && job.experienceYears > 0) {
+      const y = job.experienceYears;
+      chips.append(el("span", {
+        class: "chip" + (y > MAX_YEARS ? " warn" : " flag"),
+        text: "Asks for " + y + "+ year" + (y === 1 ? "" : "s") + " of experience"
+      }));
+    }
+    if (job.licenceC) chips.append(el("span", { class: "chip warn", text: "Needs a licence C" }));
     if (typeof job.transfers === "number") {
       const t = job.transfers;
       chips.append(el("span", {

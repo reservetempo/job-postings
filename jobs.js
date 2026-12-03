@@ -15,7 +15,7 @@
 // (the fewest years of experience the posting requires; "an asset" doesn't
 // count), licenceC (true when it requires an electrician's licence: licence C
 // or a CCQ card). The page hides, by default, night shifts, pay that starts
-// under $30/h, 2+ transfers, 2+ years of experience and a required licence.
+// under $30/h, 2+ transfers, 3+ years of experience and a required licence.
 
 const JOBS_UPDATED = "2026-12-03";
 
@@ -101,7 +101,8 @@ const JOBS = [
     easyApply: false,
     responsive: false,
     summary: "Building-automation and HVAC controls. Asks for an engineering or technical degree and 2 to 4 years of experience. No pay in the alert.",
-    experienceYears: 2
+    experienceYears: 2,
+    transfers: 0
   },
   {
     id: "lacouronne-electromecanicien-maintenance-montreal",

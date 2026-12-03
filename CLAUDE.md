@@ -13,12 +13,12 @@ A tracker for the user's job postings, live at https://reservetempo.github.io/jo
 
 ## What the page hides
 
-The user is finishing a DEP in electromechanics, has no electrician's licence, and doesn't want night shifts, pay under $30 an hour, or a bus/metro trip with too many transfers (2026-12-03). The page hides, by default, every posting still at status New that has:
+The user is finishing a DEP in electromechanics, has no electrician's licence or work experience yet, and doesn't want night shifts, pay under $30 an hour, or a bus/metro trip with too many transfers (2026-12-03). The page hides, by default, every posting still at status New that has:
 
 - `nightShift: true`,
 - pay that starts under `MIN_HOURLY` ($30/h; a yearly salary is divided by 2080 h),
 - `transfers` above `MAX_TRANSFERS` (1). Canfab in Saint-Bruno (metro, metro, then bus) is the user's example of too many,
-- `experienceYears` above `MAX_YEARS` (1): the fewest years the posting requires ("3 à 5 ans" gives 3). Experience described as an asset, preferred or "un atout" doesn't count. When the description and Québec emploi's own Expérience field disagree, take the number the description states, or
+- `experienceYears` above `MAX_YEARS` (2; the user raised it from 1 on 2026-12-03, since some employers asking for 2 years still hire a new graduate): the fewest years the posting requires ("3 à 5 ans" gives 3). Experience described as an asset, preferred or "un atout" doesn't count. When the description and Québec emploi's own Expérience field disagree, take the number the description states, or
 - `licenceC: true`: it requires an electrician's licence (licence C, classe C, certificat de qualification or a CCQ carte de compétence d'électricien).
 
 A posting where a fact is missing stays in view. Leave the field out when you couldn't read the full posting. A line above the list counts the hidden ones and has a "Show them" toggle. Once the user gives a posting a status, or adds one by hand, it is never hidden. Keep these postings in `jobs.js` anyway: the filter is the page's job.

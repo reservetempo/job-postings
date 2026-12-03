@@ -14,7 +14,7 @@
   // licence (licenceC), which the user doesn't have.
   const MIN_HOURLY = 30;
   const MAX_TRANSFERS = 1;
-  const MAX_YEARS = 1;
+  const MAX_YEARS = 2; // 2 years still shows: some employers take a new graduate
 
   const STATUSES = [
     ["new", "New"],

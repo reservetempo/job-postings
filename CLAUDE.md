@@ -6,7 +6,7 @@ A tracker for the user's job postings and goal companies, live at https://reserv
 |---|---|
 | `jobs.js` | The postings (`JOBS`) and the date of the last update (`JOBS_UPDATED`). Claude adds postings here. |
 | `app.js` | Tabs by status, search, sort, notes, follow-up reminder (7 days after Applied), the filter that hides postings (below; the limits are constants at the top), add by hand, backup and restore |
-| `style.css`, `index.html` | Layout, phone first, light and dark |
+| `style.css`, `index.html` | Layout, phone first, light and dark. `index.html` loads each file with `?v=N`: raise N for a file you change (app.js, style.css, companies.js), or phones keep the cached copy for a while. |
 | `tools/quebec_emploi.py` | Lists the Québec emploi offers that match the search, as JSON (read only) |
 | `companies.js` | The goal companies (`COMPANIES`) and the date of the last update (`COMPANIES_UPDATED`): the "Goal companies" section (`#companies`). Claude researches them. |
 

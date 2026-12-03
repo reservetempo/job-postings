@@ -7,6 +7,9 @@
   const UI_KEY = "jobPostings.ui";
   const FOLLOW_UP_DAYS = 7;
   const HOURS_PER_YEAR = 2080;
+  // Hidden by default (the user's rule, 2026-12-03): night shifts (nightShift
+  // in jobs.js, day/night rotations included) and pay that starts under this.
+  const MIN_HOURLY = 30;
 
   const STATUSES = [
     ["new", "New"],
@@ -79,12 +82,12 @@
   let store = loadStore();
   function save() { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
 
-  const ui = Object.assign({ tab: "open", sort: "posted", easy: false, q: "" }, (() => {
+  const ui = Object.assign({ tab: "open", sort: "posted", easy: false, showHidden: false, q: "" }, (() => {
     try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch (e) { return {}; }
   })());
   if (!TABS.some(t => t[0] === ui.tab)) ui.tab = "open";
   function saveUi() {
-    localStorage.setItem(UI_KEY, JSON.stringify({ tab: ui.tab, sort: ui.sort, easy: ui.easy }));
+    localStorage.setItem(UI_KEY, JSON.stringify({ tab: ui.tab, sort: ui.sort, easy: ui.easy, showHidden: ui.showHidden }));
   }
 
   function entry(id) { return store.jobs[id] || { status: "new" }; }
@@ -163,6 +166,18 @@
     return n > 1000 ? n / HOURS_PER_YEAR : n;
   }
 
+  function lowPay(job) {
+    if (job.custom) return false;
+    const v = payValue(job);
+    return v >= 0 && v < MIN_HOURLY;
+  }
+
+  // Only alert postings you haven't touched are hidden: once you give one a
+  // status, or add it by hand, it stays in view.
+  function isHidden(job) {
+    return !job.custom && statusOf(job.id) === "new" && (!!job.nightShift || lowPay(job));
+  }
+
   function indeedUrl(job) {
     const what = job.search || (job.title.replace(/\(.*?\)/g, " ") + " " + job.company);
     const where = /^province/i.test(job.location || "") ? "" : (job.location || "");
@@ -239,6 +254,24 @@
     }
   }
 
+  function renderHiddenNote(hidden) {
+    const p = $("hidden-note");
+    p.textContent = "";
+    if (!hidden.length) { p.hidden = true; return; }
+    p.hidden = false;
+    const n = hidden.length;
+    const what = n === 1 ? "posting" : "postings";
+    const why = "night shifts or pay under $" + MIN_HOURLY + "/h";
+    p.append(
+      ui.showHidden ? "Showing " + n + " " + what + " with " + why + ". " : n + " " + what + " hidden: " + why + ". ",
+      el("button", {
+        type: "button",
+        class: "link inline",
+        text: ui.showHidden ? "Hide them" : "Show them",
+        onclick: () => { ui.showHidden = !ui.showHidden; saveUi(); render(); }
+      }));
+  }
+
   function renderFollowups(jobs) {
     const due = jobs.filter(j => followUpDue(j.id));
     const p = $("followups");
@@ -256,7 +289,8 @@
 
     const chips = el("div", { class: "chips" });
     const pay = payText(job);
-    chips.append(el("span", { class: "chip" + (pay ? " pay" : " flag"), text: pay || "Pay not listed" }));
+    chips.append(el("span", { class: "chip" + (pay ? " pay" : " flag") + (lowPay(job) ? " warn" : ""), text: pay || "Pay not listed" }));
+    if (job.nightShift) chips.append(el("span", { class: "chip warn", text: "Night shifts" }));
     if (job.posted) {
       const approx = job.custom ? "" : "~";
       chips.append(el("span", { class: "chip", text: "Posted " + approx + fmtDate(job.posted) + " (" + ago(job.posted) + ")" }));
@@ -341,10 +375,13 @@
   }
 
   function render() {
-    const jobs = allJobs();
-    renderMeta(jobs);
+    const all = allJobs();
+    const hidden = all.filter(isHidden);
+    const jobs = ui.showHidden ? all : all.filter(j => !isHidden(j));
+    renderMeta(all);
     renderTabs(jobs);
-    renderFollowups(jobs);
+    renderHiddenNote(hidden);
+    renderFollowups(all);
     const list = visibleJobs(jobs);
     const box = $("list");
     box.textContent = "";

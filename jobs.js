@@ -1,5 +1,5 @@
-// Job postings shown on the page. Claude adds new ones from the job-search
-// Gmail alerts (see CLAUDE.md). Your statuses and notes are NOT stored here:
+// Job postings shown on the page. Claude adds new ones from the job alert
+// emails (see CLAUDE.md). Your statuses and notes are NOT stored here:
 // they stay in your own browser.
 //
 // Fields: id (stable, never change it), title, company, location,
@@ -8,11 +8,66 @@
 // when the alert says "2 days ago"), seen (date of the alert email),
 // source, easyApply, responsive, summary (short notes in our own words),
 // search (optional: the words for the "Find on Indeed" search when title +
-// company is too long).
+// company is too long), nightShift (true when the job has night shifts,
+// day/night rotations included: the page hides those by default, and also
+// postings whose pay starts under $30/h).
 
 const JOBS_UPDATED = "2026-12-03";
 
 const JOBS = [
+  {
+    id: "canfab-electromecanicien-saint-bruno-de-montarville",
+    title: "Électromécanicien - Electromechanic",
+    company: "Canfab Packaging Inc.",
+    location: "Saint-Bruno-de-Montarville, QC",
+    pay: { min: 36, max: 40, per: "hour" },
+    posted: "2026-12-03",
+    seen: "2026-12-03",
+    source: "Indeed alert",
+    easyApply: true,
+    responsive: false,
+    summary: "Evening or day shift at their packaging plant in Saint-Bruno-de-Montarville."
+  },
+  {
+    id: "kuby-robotic-technicien-service-terrain-montreal",
+    title: "Technicien(ne) de service sur le terrain – Robots de service autonomes",
+    company: "Kuby robotic",
+    search: "Technicien service terrain Kuby",
+    location: "Montréal, QC",
+    pay: { min: 28, max: 35, per: "hour" },
+    posted: "2026-12-02",
+    seen: "2026-12-03",
+    source: "Indeed alert",
+    easyApply: true,
+    responsive: false,
+    summary: "Field service on autonomous service robots, with full training. Wants methodical fault-finding."
+  },
+  {
+    id: "ramico-foods-electromecanicien-maintenance-saint-leonard",
+    title: "ElectroMécanicien(ne) de maintenance",
+    company: "RAMICO FOODS INC",
+    location: "Saint-leonard, QC",
+    pay: { min: 25, max: null, per: "hour" },
+    posted: "2026-12-02",
+    seen: "2026-12-03",
+    source: "Indeed alert",
+    easyApply: true,
+    responsive: false,
+    summary: "Maintenance in a food plant, working on your own under safety and food-hygiene rules."
+  },
+  {
+    id: "fedex-maintenance-technician-iii-dorval",
+    title: "Maintenance Technician III",
+    company: "FedEx Canada",
+    location: "Dorval, QC",
+    pay: { min: 36.57, max: 39.71, per: "hour" },
+    posted: "2026-12-02",
+    seen: "2026-12-03",
+    source: "Indeed alert",
+    easyApply: false,
+    responsive: false,
+    summary: "Equipment maintenance, with senior technicians to call on for complex control-system problems."
+  },
   {
     id: "damotech-technicien-installation-laval",
     title: "Technicien installation",
@@ -50,7 +105,8 @@ const JOBS = [
     source: "Indeed alert",
     easyApply: true,
     responsive: false,
-    summary: "Permanent, full time, night shift, at a site outside Montréal. Transport provided."
+    summary: "Permanent, full time, night shift, at a site outside Montréal. Transport provided.",
+    nightShift: true
   },
   {
     id: "saputo-electromecanicien-maintenance-quebec",
@@ -102,7 +158,8 @@ const JOBS = [
     source: "Indeed alert",
     easyApply: true,
     responsive: true,
-    summary: "Asks for a DEP. Flexible schedule (day, night or rotation). Customer-facing."
+    summary: "Asks for a DEP. Flexible schedule (day, night or rotation). Customer-facing.",
+    nightShift: true
   },
   {
     id: "alta-forklift-field-service-technician-dorval",
@@ -142,6 +199,7 @@ const JOBS = [
     source: "Indeed alert",
     easyApply: true,
     responsive: true,
-    summary: "Day/night rotation."
+    summary: "Day/night rotation.",
+    nightShift: true
   }
 ];

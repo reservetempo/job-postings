@@ -562,8 +562,9 @@ const JOBS = [
     source: "Indeed alert",
     easyApply: true,
     responsive: false,
-    summary: "Evening or day shift at their packaging plant in Saint-Bruno-de-Montarville.",
-    transfers: 1
+    summary: "Evening or day shift at their packaging plant in Saint-Bruno-de-Montarville. A newer alert asks for at least 7 years of experience.",
+    transfers: 1,
+    experienceYears: 7
   },
   {
     id: "kuby-robotic-technicien-service-terrain-montreal",
@@ -646,9 +647,8 @@ const JOBS = [
     source: "Indeed alert",
     easyApply: true,
     responsive: false,
-    summary: "Permanent, full time, night shift, at a site outside Montréal. Transport provided. Asks for at least 7 years of experience.",
-    nightShift: true,
-    experienceYears: 7
+    summary: "Permanent, full time, night shift, at a site outside Montréal. Transport provided.",
+    nightShift: true
   },
   {
     id: "saputo-electromecanicien-maintenance-quebec",
